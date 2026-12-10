@@ -76,10 +76,35 @@ exports.getAllProducts = catchAsyncErrors(async (req, res, next) => {
 });
 */
 
-// Get All Product -- optimized
+// Get All Product -- optimized and added timely feature
 exports.getAllProducts = catchAsyncErrors(async (req, res, next) => {
   const resultPerPage = 16;
+  
+  ///////////////////////////////////
+	//
+  const { performance } = require("perf_hooks");
 
+const start = performance.now();
+
+const [productsCount, filteredProductsCount, products] =
+  await Promise.all([
+    Product.countDocuments(),
+    Product.countDocuments(filter),
+    Product.find(filter)
+      .skip(skip)
+      .limit(resultPerPage)
+      .lean(),
+  ]);
+
+const dbTime = performance.now() - start;
+
+console.log({
+  dbTimeMs: dbTime.toFixed(2),
+  totalProducts: productsCount,
+  filteredProducts: filteredProductsCount,
+  returnedProducts: products.length,
+});
+//////////////////////
   const apiFeature = new ApiFeatures(Product.find(), req.query)
     .search()
     .filter();
