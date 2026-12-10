@@ -77,34 +77,57 @@ exports.getAllProducts = catchAsyncErrors(async (req, res, next) => {
 */
 
 // Get All Product -- optimized and added timely feature
+
+// Get All Product -- optimized and added timing instrumentation
 exports.getAllProducts = catchAsyncErrors(async (req, res, next) => {
+  const { performance } = require("node:perf_hooks");
+
   const resultPerPage = 16;
-  
-  ///////////////////////////////////
-	//
-  const { performance } = require("perf_hooks");
 
-const start = performance.now();
+  const apiFeature = new ApiFeatures(Product.find(), req.query)
+    .search()
+    .filter();
 
-const [productsCount, filteredProductsCount, products] =
-  await Promise.all([
-    Product.countDocuments(),
-    Product.countDocuments(filter),
-    Product.find(filter)
-      .skip(skip)
-      .limit(resultPerPage)
-      .lean(),
-  ]);
+  // Extract MongoDB filter without executing the query
+  const filter = apiFeature.query.getFilter();
 
-const dbTime = performance.now() - start;
+  // Always use page 1 as the default
+  const currentPage = Math.max(Number(req.query.page) || 1, 1);
+  const skip = resultPerPage * (currentPage - 1);
 
-console.log({
-  dbTimeMs: dbTime.toFixed(2),
-  totalProducts: productsCount,
-  filteredProducts: filteredProductsCount,
-  returnedProducts: products.length,
+  // Measure database operation time
+  const start = performance.now();
+
+  const [productsCount, filteredProductsCount, products] =
+    await Promise.all([
+      Product.countDocuments(),
+      Product.countDocuments(filter),
+      Product.find(filter)
+        .skip(skip)
+        .limit(resultPerPage)
+        .lean(),
+    ]);
+
+  const dbTime = performance.now() - start;
+
+  console.log({
+    dbTimeMs: dbTime.toFixed(2),
+    totalProducts: productsCount,
+    filteredProducts: filteredProductsCount,
+    returnedProducts: products.length,
+  });
+
+  res.status(200).json({
+    success: true,
+    products,
+    productsCount,
+    resultPerPage,
+    filteredProductsCount,
+  });
 });
+
 //////////////////////
+
   const apiFeature = new ApiFeatures(Product.find(), req.query)
     .search()
     .filter();
