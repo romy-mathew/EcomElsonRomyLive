@@ -214,8 +214,11 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
   }
 
   // Deleting Images From Cloudinary
-  for (let i = 0; i < product.images.length; i++) {
-    await cloudinary.v2.uploader.destroy(product.images[i].public_id);
+  //for (let i = 0; i < product.images.length; i++) {
+    //await cloudinary.v2.uploader.destroy(product.images[i].public_id);
+  //}
+  for (const image of product.images) {
+    await cloudinary.v2.uploader.destroy(image.public_id);
   }
 
   await product.remove();
@@ -239,14 +242,23 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
 
   const product = await Product.findById(productId);
 
-  const isReviewed = product.reviews.find(
+  //const isReviewed = product.reviews.find(
+    //(rev) => rev.user.toString() === req.user._id.toString()
+  //);
+  const isReviewed = product.reviews.some(
     (rev) => rev.user.toString() === req.user._id.toString()
   );
 
   if (isReviewed) {
+    //product.reviews.forEach((rev) => {
+      //if (rev.user.toString() === req.user._id.toString())
+        //(rev.rating = rating), (rev.comment = comment);
+    //});
     product.reviews.forEach((rev) => {
-      if (rev.user.toString() === req.user._id.toString())
-        (rev.rating = rating), (rev.comment = comment);
+      if (rev.user.toString() === req.user._id.toString()) {
+        rev.rating = rating;
+        rev.comment = comment;
+      }
     });
   } else {
     product.reviews.push(review);
@@ -300,13 +312,17 @@ exports.deleteReview = catchAsyncErrors(async (req, res, next) => {
     avg += rev.rating;
   });
 
-  let ratings = 0;
+  //let ratings = 0;
 
-  if (reviews.length === 0) {
-    ratings = 0;
-  } else {
-    ratings = avg / reviews.length;
-  }
+  //if (reviews.length === 0) {
+    //ratings = 0;
+  //} else {
+    //ratings = avg / reviews.length;
+  //}
+
+  const ratings = reviews.length === 0
+    ? 0
+    : avg / reviews.length;
 
   const numOfReviews = reviews.length;
 
